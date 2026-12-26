@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shams &amp; Nisha – Bestie Playland</title>
+<meta name="claude:search" content="Bestie Playland is a private two-player room game site with Tic Tac Toe and Rock Paper Scissors, synced live through Firebase. Pastel pink and lavender arcade look.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-database-compat.min.js"></script>
+<style>
+:root{--pink:#e0649e;--lav:#a78bfa;--ink:#4a2a5c;--paper:#ffffffd9;--soft:#f6e9ff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink);
+background:radial-gradient(circle at 15% 10%,#ffe3f1 0,transparent 40%),radial-gradient(circle at 90% 30%,#eadcff 0,transparent 45%),linear-gradient(170deg,#fff4fa,#f5ecff 60%,#fff);
+padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);min-height:100vh}
+.sparkles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.sparkles i{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 10px #ffd1ea;opacity:.7;animation:float 9s linear infinite}
+@keyframes float{from{transform:translateY(110vh)}to{transform:translateY(-10vh)}}
+.wrap{position:relative;z-index:1;max-width:460px;margin:0 auto;padding:16px 0 40px}
+header{text-align:center;padding-top:8px}
+h1{margin:0;font-size:2rem;font-weight:700;color:var(--pink);text-shadow:0 2px 0 #fff}
+.sub{margin:2px 0 0;color:var(--lav);font-weight:500}
+.mute{position:absolute;right:0;top:0;border:0;background:var(--paper);border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer}
+.card{background:var(--paper);border:2px solid #f3cde4;border-radius:22px;padding:18px;margin-top:16px;box-shadow:0 6px 18px #d9b8ef44}
+h2{margin:0 0 12px;font-size:1.3rem;text-align:center}
+.cards{display:flex;gap:10px}
+.pcard{flex:1;text-align:center;background:var(--soft);border-radius:16px;padding:12px;font-weight:700;font-size:1.1rem}
+input{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:14px;border:2px solid #e9d4f7;background:#fff;color:var(--ink);margin-top:10px;text-transform:none}
+input:focus{outline:3px solid #f7b5d9;border-color:var(--pink)}
+.btn{width:100%;font:inherit;font-size:1.05rem;font-weight:700;margin-top:10px;padding:13px;border:0;border-radius:16px;background:linear-gradient(90deg,var(--pink),var(--lav));color:#fff;cursor:pointer;box-shadow:0 4px 0 #b9579a}
+.btn.alt{background:linear-gradient(90deg,var(--lav),#c4a8ff);box-shadow:0 4px 0 #7f62c4}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.small,.small{width:auto;padding:8px 14px;font-size:.95rem;margin-top:0;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.small{background:linear-gradient(90deg,var(--pink),var(--lav));color:#fff}
+.msg{text-align:center;color:#7a5a8c;margin:10px 0 0;min-height:1.2em}
+.hidden{display:none!important}
+.banner{background:#fff3c4;border-radius:14px;padding:10px;margin-top:14px;text-align:center;font-weight:500}
+.roombar{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}
+.roombar b{letter-spacing:.15em;color:var(--pink)}
+.players{display:flex;gap:10px;margin-top:12px}
+.pl{flex:1;background:var(--soft);border-radius:16px;padding:10px;text-align:center;font-size:1rem}
+.pl small{color:#7a5a8c}
+.on{color:#2e9e6a;font-weight:700}.off{color:#b0a0bc}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tab{flex:1;font:inherit;padding:9px;border-radius:14px;border:2px solid #e9d4f7;background:#fff;color:var(--ink);cursor:pointer;font-weight:700}
+.tab.on{background:var(--lav);color:#fff;border-color:var(--lav)}
+.status{text-align:center;font-weight:700;font-size:1.1rem;margin:4px 0 10px;min-height:1.4em}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto}
+.board button{aspect-ratio:1;font:inherit;font-size:2.4rem;font-weight:700;border:0;border-radius:16px;background:#fff;border:2px solid #f0dcf7;color:var(--pink);cursor:pointer}
+.board button.o{color:var(--lav)}
+.board button:disabled{cursor:default}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.choices button{font:inherit;font-size:1rem;padding:14px 4px;border-radius:16px;border:2px solid #f0dcf7;background:#fff;cursor:pointer;color:var(--ink)}
+.choices button.picked{background:var(--soft);border-color:var(--lav);font-weight:700}
+.choices button:disabled{cursor:default;opacity:.75}
+.score{text-align:center;color:#7a5a8c;margin:12px 0 0}
+.game .btn.small{display:block;margin:12px auto 0}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;transition:transform .3s;z-index:9;max-width:90%;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.sparkles i{animation:none}}
+</style>
+</head>
+<body>
+<div class="sparkles" id="sparkles"></div>
+<div id="toast"></div>
+<div class="wrap">
+  <header>
+    <button class="mute" id="mute" aria-label="Mute sounds">🔊</button>
+    <h1>Bestie Playland 🎮💗</h1>
+    <p class="sub">Shams &amp; Nisha</p>
+  </header>
+
+  <div id="setup" class="banner hidden">Not connected to Firebase yet. Paste your config into FIREBASE_CONFIG (see the setup steps).</div>
+
+  <pre id="diag" class="banner" style="text-align:left;white-space:pre-wrap;font-size:.8rem;font-family:monospace">Checking connection…</pre>
+  <section id="home" class="card">
+    <h2>Welcome to Bestie Playland!</h2>
+    <div class="cards">
+      <div class="pcard">Shams 💗</div>
+      <div class="pcard">Nisha 🦋</div>
+    </div>
+    <input id="myName" placeholder="Your name" maxlength="12">
+    <button class="btn" id="createBtn">Create Private Room</button>
+    <input id="code" placeholder="Room code (6 letters or numbers)" maxlength="6" autocapitalize="characters">
+    <button class="btn alt" id="joinBtn">Join Friend's Room</button>
+    <p class="msg">Create a room on one phone, then share the code with your bestie.</p>
+  </section>
+
+  <section id="room" class="hidden">
+    <div class="card">
+      <div class="roombar"><span>Room <b id="roomCode"></b></span><button class="small" id="leaveBtn">Leave Room</button></div>
+      <div class="players"><div class="pl" id="p1card"></div><div class="pl" id="p2card"></div></div>
+      <p class="msg" id="waiting">Waiting for your bestie to join. Share the code 💗</p>
+    </div>
+
+    <div class="card hidden" id="gameArea">
+      <div class="tabs">
+        <button class="tab on" data-game="ttt">Tic Tac Toe</button>
+        <button class="tab" data-game="rps">Rock Paper Scissors</button>
+      </div>
+
+      <div id="ttt" class="game">
+        <p class="status" id="tttStatus"></p>
+        <div class="board" id="board"></div>
+        <p class="score" id="tttScore"></p>
+        <button class="btn small hidden" id="tttAgain">Play Again</button>
+      </div>
+
+      <div id="rps" class="game hidden">
+        <p class="status" id="rpsStatus"></p>
+        <div class="choices">
+          <button data-c="rock">🪨 Rock</button>
+          <button data-c="paper">📄 Paper</button>
+          <button data-c="scissors">✂️ Scissors</button>
+        </div>
+        <p class="msg" id="rpsReveal"></p>
+        <p class="score" id="rpsScore"></p>
+        <button class="btn small hidden" id="rpsNext">Next Round</button>
+      </div>
+
+      <p class="msg">Coming soon: Connect 4, Dots and Boxes, Emoji Guess Battle, Word Guess Battle, Truth or Dare, Would You Rather.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== 1. PASTE YOUR FIREBASE CONFIG HERE ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBBNfLnNQmbu4sNOvpHYP5fy5ZoPuKJkM0",
+  authDomain: "bestieplayland.firebaseapp.com",
+  databaseURL: "https://bestieplayland-default-rtdb.firebaseio.com",
+  projectId: "bestieplayland",
+  storageBucket: "bestieplayland.firebasestorage.app",
+  messagingSenderId: "347677416832",
+  appId: "1:347677416832:web:56bd47f826d7263abbb565",
+  measurementId: "G-3YX2GBL7MG"
+};
+/* ============================================== */
+
+const configured = !FIREBASE_CONFIG.apiKey.startsWith("PASTE");
+let db = null, uid = null, roomCode = null, role = null, roomRef = null, presenceRef = null;
+let names = {p1:"Shams", p2:"Nisha"}, lastTTTWinner = "", muted = false, actx = null;
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hidden", !on);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
+function beep(f=660, d=0.1){ if(muted) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; g.gain.value=0.06;
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+d); }catch(e){} }
+
+/* Sparkles */
+for(let i=0;i<14;i++){ const s=document.createElement("i"); s.style.left=Math.random()*100+"%"; s.style.animationDelay=(-Math.random()*9)+"s"; s.style.animationDuration=(7+Math.random()*6)+"s"; $("sparkles").appendChild(s); }
+
+$("mute").onclick = () => { muted=!muted; $("mute").textContent = muted ? "🔇" : "🔊"; };
+
+/* ===== Firebase setup ===== */
+const diag = [];
+let lastError = "";
+function status(msg){ if(msg.indexOf("✗") === 0) lastError = msg; diag.push(msg); const el = $("diag"); if(el) el.textContent = diag.join("\n"); }
+if(typeof firebase === "undefined"){
+  status("✗ Firebase scripts did not load. Check the page is not blocked from cdnjs.com");
+} else if(configured){
+  status("✓ Firebase scripts loaded");
+  if(!firebase.auth) status("✗ firebase-auth-compat script did not load (cdnjs file missing or blocked)");
+  if(!firebase.database) status("✗ firebase-database-compat script did not load (cdnjs file missing or blocked)");
+  try{ firebase.initializeApp(FIREBASE_CONFIG); status("✓ App initialized"); db = firebase.database(); }
+  catch(e){ status("✗ initializeApp: " + e.message); }
+  if(db){
+    db.ref(".info/connected").on("value", s => status(s.val() ? "✓ Database connected" : "… Database not connected yet"));
+    firebase.auth().signInAnonymously()
+      .then(c => { uid = c.user.uid; status("✓ Anonymous sign-in OK"); restoreSession(); })
+      .catch(e => status("✗ Sign-in failed: " + e.code + " " + e.message));
+  }
+} else {
+  show("setup", true);
+  $("createBtn").disabled = $("joinBtn").disabled = true;
+}
+
+function restoreSession(){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem("bpl") || "null"); }catch(e){}
+  if(!saved) return;
+  db.ref("rooms/" + saved.code).get().then(sn => {
+    const v = sn.val();
+    if(v && v[saved.role] && v[saved.role].uid === uid) enterRoom(saved.code, saved.role);
+    else try{ localStorage.removeItem("bpl"); }catch(e){}
+  });
+}
+
+function makeCode(){ let c=""; for(let i=0;i<6;i++) c+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return c; }
+
+async function createRoom(){
+  if(!uid) return toast(lastError || "Not signed in yet. Check the status box at the top of the page.");
+  const name = $("myName").value.trim() || "Shams";
+  const code = makeCode();
+  await db.ref("rooms/" + code).set({
+    created: Date.now(),
+    p1: {uid, name, online: true},
+    ttt: {board: ["","","","","","","","",""], turn: "X", winner: "", scores: {p1:0, p2:0}},
+    rps: {p1: "", p2: "", resolved: false, scores: {p1:0, p2:0}, round: 1}
+  });
+  enterRoom(code, "p1");
+}
+
+async function joinRoom(){
+  if(!uid) return toast(lastError || "Not signed in yet. Check the status box at the top of the page.");
+  const code = $("code").value.trim().toUpperCase();
+  if(code.length !== 6) return toast("Room codes have 6 characters");
+  const name = $("myName").value.trim() || "Nisha";
+  const snap = await db.ref("rooms/" + code).get();
+  if(!snap.exists()) return toast("No room with that code");
+  const v = snap.val();
+  let r = null;
+  if(v.p1 && v.p1.uid === uid) r = "p1";
+  else if(v.p2 && v.p2.uid === uid) r = "p2";
+  else if(!v.p2){
+    const tx = await db.ref("rooms/" + code + "/p2").transaction(cur => cur ? undefined : {uid, name, online: true});
+    if(tx.committed) r = "p2";
+  }
+  if(!r) return toast("This room is full");
+  enterRoom(code, r);
+}
+
+function enterRoom(code, r){
+  roomCode = code; role = r;
+  try{ localStorage.setItem("bpl", JSON.stringify({code, role})); }catch(e){}
+  $("roomCode").textContent = code;
+  show("home", false); show("room", true);
+  presenceRef = db.ref(`rooms/${code}/${r}/online`);
+  db.ref(".info/connected").on("value", s => {
+    if(s.val()){ presenceRef.onDisconnect().set(false); presenceRef.set(true); }
+  });
+  roomRef = db.ref("rooms/" + code);
+  roomRef.on("value", snap => render(snap.val()), err => toast("Connection problem: " + err.message));
+}
+
+function leaveRoom(){
+  if(presenceRef){ presenceRef.set(false); presenceRef.onDisconnect().cancel(); }
+  db.ref(".info/connected").off();
+  if(roomRef) roomRef.off();
+  roomCode = role = roomRef = presenceRef = null;
+  try{ localStorage.removeItem("bpl"); }catch(e){}
+  show("room", false); show("home", true);
+}
+
+/* ===== Rendering ===== */
+function playerCard(p, label, isMe){
+  if(!p) return `<b>Waiting…</b><br><small>${label}</small>`;
+  return `<b>${esc(p.name)}</b>${isMe?" (you)":""}<br><small>${label} · <span class="${p.online?"on":"off"}">${p.online?"online":"offline"}</span></small>`;
+}
+
+function render(v){
+  if(!v){ toast("This room was closed"); leaveRoom(); return; }
+  names = {p1: v.p1 ? v.p1.name : "Shams", p2: v.p2 ? v.p2.name : "Nisha"};
+  $("p1card").innerHTML = playerCard(v.p1, "Player 1 💗", role==="p1");
+  $("p2card").innerHTML = playerCard(v.p2, "Player 2 🦋", role==="p2");
+  const both = !!(v.p1 && v.p2);
+  show("waiting", !both); show("gameArea", both);
+  if(!both) return;
+  renderTTT(v.ttt || {});
+  renderRPS(v.rps || {});
+}
+
+const MARK_OWNER = {X:"p1", O:"p2"};
+
+function renderTTT(t){
+  const mine = role === "p1" ? "X" : "O";
+  const board = t.board || [];
+  let status;
+  if(t.winner === "draw") status = "It's a draw! 🤝";
+  else if(t.winner) status = `${names[MARK_OWNER[t.winner]]} wins! 🎉`;
+  else status = `${names[MARK_OWNER[t.turn]]}'s turn (${t.turn})` + (t.turn === mine ? " — your move" : "");
+  $("tttStatus").textContent = status;
+  $("board").innerHTML = Array.from({length:9}, (_,i) => {
+    const c = board[i] || "";
+    const dis = !!c || !!t.winner || t.turn !== mine;
+    return `<button data-i="${i}" class="${c==="O"?"o":""}" ${dis?"disabled":""}>${c}</button>`;
+  }).join("");
+  const sc = t.scores || {p1:0,p2:0};
+  $("tttScore").textContent = `${names.p1} ${sc.p1 || 0} · ${names.p2} ${sc.p2 || 0}`;
+  show("tttAgain", !!t.winner);
+  if(t.winner && t.winner !== lastTTTWinner) beep(880, 0.25);
+  lastTTTWinner = t.winner || "";
+}
+
+const RPS_EMOJI = {rock:"🪨 Rock", paper:"📄 Paper", scissors:"✂️ Scissors"};
+function rpsOutcome(a, b){
+  if(a === b) return "tie";
+  const wins = {rock:"scissors", paper:"rock", scissors:"paper"};
+  return wins[a] === b ? "p1" : "p2";
+}
+
+function renderRPS(r){
+  const mine = r[role] || "";
+  $("rps").querySelectorAll("button[data-c]").forEach(b => {
+    b.classList.toggle("picked", b.dataset.c === mine);
+    b.disabled = !!mine || !!r.resolved;
+  });
+  let reveal = "", status;
+  if(r.resolved){
+    const o = rpsOutcome(r.p1, r.p2);
+    reveal = `${names.p1}: ${RPS_EMOJI[r.p1]}  ·  ${names.p2}: ${RPS_EMOJI[r.p2]}`;
+    status = o === "tie" ? "It's a tie! 🤝" : `${names[o]} wins the round! 🎉`;
+  } else if(mine){
+    status = "Locked in. Waiting for your bestie…";
+  } else {
+    status = "Pick your move in secret 🤫";
+  }
+  $("rpsStatus").textContent = status;
+  $("rpsReveal").textContent = reveal;
+  const sc = r.scores || {p1:0,p2:0};
+  $("rpsScore").textContent = `${names.p1} ${sc.p1 || 0} · ${names.p2} ${sc.p2 || 0}`;
+  show("rpsNext", !!r.resolved);
+}
+
+/* ===== Game moves (transactions keep both phones in sync) ===== */
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function lineWinner(b){
+  for(const [a,c,d] of LINES) if(b[a] && b[a]===b[c] && b[a]===b[d]) return b[a];
+  return "";
+}
+
+function tttMove(i){
+  if(!roomRef) return;
+  const mark = role === "p1" ? "X" : "O";
+  roomRef.child("ttt").transaction(s => {
+    if(s === null) return s; // not loaded yet, retry with server value
+    if(s.winner || s.board[i] || s.turn !== mark) return; // abort: invalid move
+    s.board[i] = mark;
+    const w = lineWinner(s.board);
+    if(w){ s.winner = w; s.scores = s.scores || {p1:0,p2:0}; s.scores[MARK_OWNER[w]] = (s.scores[MARK_OWNER[w]]||0) + 1; }
+    else if(s.board.every(Boolean)) s.winner = "draw";
+    else s.turn = mark === "X" ? "O" : "X";
+    return s;
+  });
+  beep(520, 0.08);
+}
+
+function tttAgain(){
+  if(!roomRef) return;
+  roomRef.child("ttt").transaction(s => {
+    if(s === null) return s;
+    if(!s.winner) return; // only the first reset applies
+    s.board = ["","","","","","","","",""];
+    s.turn = "X"; s.winner = "";
+    return s;
+  });
+}
+
+function rpsPick(c){
+  if(!roomRef) return;
+  roomRef.child("rps").transaction(s => {
+    s = s || {p1:"", p2:"", resolved:false, scores:{p1:0,p2:0}, round:1};
+    if(s.resolved || s[role]) return; // abort: already picked this round
+    s[role] = c;
+    if(s.p1 && s.p2){
+      s.resolved = true;
+      const o = rpsOutcome(s.p1, s.p2);
+      if(o !== "tie"){ s.scores = s.scores || {p1:0,p2:0}; s.scores[o] = (s.scores[o]||0) + 1; }
+    }
+    return s;
+  });
+  beep(600, 0.08);
+}
+
+function rpsNext(){
+  if(!roomRef) return;
+  roomRef.child("rps").transaction(s => {
+    if(s === null) return s;
+    if(!s.resolved) return;
+    s.p1 = ""; s.p2 = ""; s.resolved = false; s.round = (s.round||1) + 1;
+    return s;
+  });
+}
+
+/* ===== Wire up buttons ===== */
+$("createBtn").onclick = createRoom;
+$("joinBtn").onclick = joinRoom;
+$("leaveBtn").onclick = leaveRoom;
+$("board").onclick = e => { const i = e.target.dataset.i; if(i !== undefined) tttMove(Number(i)); };
+$("tttAgain").onclick = tttAgain;
+$("rps").querySelectorAll("button[data-c]").forEach(b => b.onclick = () => rpsPick(b.dataset.c));
+$("rpsNext").onclick = rpsNext;
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  show("ttt", t.dataset.game === "ttt"); show("rps", t.dataset.game === "rps");
+});
+</script>
+</body>
+</html>
